@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar. Bei Internet wird immer die neueste Version geholt.
-var CACHE = 'tage-rechner-v1';
+var CACHE = 'tage-rechner-v2';
 var FILES = [
   './',
   './index.html',

@@ -21,8 +21,11 @@
       --muted: #5d6779;
       --accent: #2f6fed;
       --accent-text: #ffffff;
+      --tint: #e4ecfd;
       --border: #cfd6e4;
       --error: #c0262d;
+      --warn-bg: #fff3d6;
+      --warn-text: #5c3d00;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -32,8 +35,11 @@
         --muted: #9aa5b8;
         --accent: #6f9bff;
         --accent-text: #0d1220;
+        --tint: #26335a;
         --border: #36405a;
         --error: #ff8a8f;
+        --warn-bg: #4a3a12;
+        --warn-text: #ffe2a0;
       }
     }
     * { box-sizing: border-box; }
@@ -43,134 +49,291 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       min-height: 100vh;
-      padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-      display: flex;
-      justify-content: center;
+      padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+               max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     }
-    main { width: 100%; max-width: 560px; }
-    h1 { font-size: 1.9rem; margin: 8px 0 4px; }
-    .lead { color: var(--muted); margin: 0 0 22px; font-size: 1.05rem; }
-    .card {
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px 22px;
+      grid-template-columns: minmax(400px, 56%) 1fr;
+      grid-template-areas:
+        "top  top"
+        "warn warn"
+        "list calc";
+      align-items: start;
+    }
+    .top { grid-area: top; }
+    .warn { grid-area: warn; }
+    .list-panel { grid-area: list; }
+    .calc-panel { grid-area: calc; }
+    h1 { font-size: 1.9rem; margin: 6px 0 2px; }
+    h2 { font-size: 1.2rem; margin: 0; }
+    .lead { color: var(--muted); margin: 0; font-size: 1.05rem; }
+
+    .warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 1rem;
+    }
+    .warn[hidden] { display: none; }
+
+    .panel {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 20px;
+      padding: 16px;
     }
-    label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 1.05rem; }
-    .field + .field { margin-top: 20px; }
-    .row { display: flex; gap: 10px; }
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .count { color: var(--muted); font-size: 0.95rem; }
+
+    .scroll {
+      max-height: calc(100vh - 300px);
+      max-height: calc(100dvh - 300px);
+      min-height: 220px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border-top: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--card);
+      text-align: left;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    th.c-birth { width: 8.4rem; }
+    th.c-sel { width: 5.6rem; }
+    th.c-del { width: 2.9rem; }
+    td { padding: 6px 3px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr.selected td { background: var(--tint); }
+
     input[type="text"] {
-      flex: 1;
+      width: 100%;
       min-width: 0;
-      font-size: 1.6rem;
-      padding: 14px 16px;
+      font-size: 1.1rem;
+      padding: 10px 8px;
       border: 2px solid var(--border);
-      border-radius: 12px;
+      border-radius: 10px;
       background: var(--bg);
       color: var(--text);
-      letter-spacing: 0.04em;
+      font-family: inherit;
     }
     input[type="text"]:focus { outline: none; border-color: var(--accent); }
     input[aria-invalid="true"] { border-color: var(--error); }
+    input.birth { letter-spacing: 0.02em; }
+
     button {
-      font-size: 1.05rem;
+      font-family: inherit;
+      font-size: 1rem;
       font-weight: 600;
-      padding: 0 18px;
       border: 2px solid var(--accent);
-      border-radius: 12px;
+      border-radius: 10px;
       background: transparent;
       color: var(--accent);
       cursor: pointer;
-      min-height: 52px;
+      min-height: 46px;
+      padding: 0 10px;
     }
+    button:disabled { opacity: 0.45; cursor: default; }
+    button.pick { width: 100%; }
+    button.pick[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+    button.del {
+      width: 100%;
+      padding: 0;
+      border-color: var(--border);
+      color: var(--muted);
+      font-size: 1.15rem;
+    }
+    .panel-foot { margin-top: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .panel-foot button { padding: 0 18px; }
+    .limit { color: var(--muted); font-size: 0.95rem; }
+
+    label { display: block; font-weight: 600; margin: 16px 0 8px; font-size: 1.05rem; }
+    .who { margin: 10px 0 0; font-size: 1.25rem; font-weight: 700; word-break: break-word; }
+    .who.empty { font-weight: 400; color: var(--muted); font-size: 1.1rem; }
+    .row { display: flex; gap: 10px; }
+    .row input[type="text"] { flex: 1; font-size: 1.45rem; padding: 12px 12px; letter-spacing: 0.03em; }
+    .row button { padding: 0 18px; min-height: 54px; }
     .hint { color: var(--muted); font-size: 0.95rem; margin: 6px 0 0; }
     .error { color: var(--error); font-size: 1rem; margin: 6px 0 0; min-height: 1.3em; }
+    .msg { color: var(--muted); font-size: 1.05rem; margin: 14px 0 0; }
+    .msg.bad { color: var(--error); }
+
     .result {
-      margin-top: 22px;
+      margin-top: 18px;
       background: var(--accent);
       color: var(--accent-text);
       border-radius: 18px;
-      padding: 24px 20px;
+      padding: 22px 18px;
       text-align: center;
     }
     .result[hidden] { display: none; }
     .big { font-size: 3.4rem; font-weight: 800; line-height: 1.05; word-break: break-word; }
     .unit { font-size: 1.4rem; font-weight: 600; margin-top: 4px; }
     .detail { margin-top: 14px; font-size: 1.1rem; }
+    .detail:empty { display: none; }
     .range { margin-top: 6px; font-size: 0.95rem; opacity: 0.9; }
-    .note { color: var(--muted); font-size: 0.9rem; text-align: center; margin: 18px 6px 0; }
+    .note { color: var(--muted); font-size: 0.9rem; text-align: center; margin: 16px 6px 0; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    @media (max-width: 779px) {
+      .layout {
+        grid-template-columns: 1fr;
+        grid-template-areas: "top" "warn" "calc" "list";
+      }
+      .scroll { max-height: 60vh; max-height: 60dvh; }
+    }
+    @media (max-width: 559px) {
+      table, tbody { display: block; }
+      thead { display: none; }
+      tr {
+        display: grid;
+        grid-template-columns: 1fr 5.6rem 3rem;
+        gap: 8px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      tr.selected { background: var(--tint); }
+      td { display: block; padding: 0; border: 0; }
+      tr.selected td { background: transparent; }
+      td.c-name { grid-column: 1 / -1; }
+      .row input[type="text"] { font-size: 1.4rem; }
+      .big { font-size: 3rem; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Tage-Rechner</h1>
-    <p class="lead">Wie viele Tage sind seit einem Datum vergangen?</p>
+  <main class="layout">
+    <header class="top">
+      <h1>Tage-Rechner</h1>
+      <p class="lead">Wie viele Tage sind seit dem Geburtstag vergangen?</p>
+    </header>
 
-    <section class="card">
-      <div class="field">
-        <label for="start">Startdatum</label>
-        <div class="row">
-          <input id="start" type="text" inputmode="numeric" autocomplete="off"
-                 placeholder="TT.MM.JJJJ" maxlength="10" aria-describedby="startError">
-        </div>
-        <p class="error" id="startError" role="alert"></p>
+    <div class="warn" id="warn" hidden role="alert">
+      Achtung: Dieses Gerät erlaubt gerade kein Speichern. Eingaben gehen verloren, sobald die App geschlossen wird.
+    </div>
+
+    <section class="panel list-panel" aria-labelledby="listTitle">
+      <div class="panel-head">
+        <h2 id="listTitle">Personen</h2>
+        <span class="count" id="count"></span>
       </div>
-
-      <div class="field">
-        <label for="end">Bis zum Datum</label>
-        <div class="row">
-          <input id="end" type="text" inputmode="numeric" autocomplete="off"
-                 placeholder="TT.MM.JJJJ" maxlength="10" aria-describedby="endError">
-          <button type="button" id="todayBtn">Heute</button>
-        </div>
-        <p class="error" id="endError" role="alert"></p>
-        <p class="hint">Normalerweise ist das heutige Datum eingetragen.</p>
+      <div class="scroll" id="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="c-name">Name</th>
+              <th class="c-birth">Geburtsdatum</th>
+              <th class="c-sel">Auswahl</th>
+              <th class="c-del"><span class="sr">Löschen</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="panel-foot">
+        <button type="button" id="addBtn">+ Person hinzufügen</button>
+        <span class="limit" id="limit"></span>
       </div>
     </section>
 
-    <section class="result" id="result" hidden aria-live="polite">
-      <div class="big" id="days"></div>
-      <div class="unit" id="unit"></div>
-      <div class="detail" id="detail"></div>
-      <div class="range" id="range"></div>
-    </section>
+    <section class="panel calc-panel" aria-labelledby="calcTitle">
+      <h2 id="calcTitle">Berechnung</h2>
+      <p class="who empty" id="who">Wähle in der Liste eine Person aus.</p>
 
-    <p class="note">Der Starttag wird nicht mitgezählt. Schaltjahre sind berücksichtigt. Alles wird auf diesem Gerät gerechnet, es werden keine Daten gesendet.</p>
+      <label for="end">Zieldatum</label>
+      <div class="row">
+        <input id="end" type="text" inputmode="numeric" autocomplete="off"
+               placeholder="TT.MM.JJJJ" maxlength="10" aria-describedby="endError">
+        <button type="button" id="todayBtn">Heute</button>
+      </div>
+      <p class="error" id="endError" role="alert"></p>
+      <p class="hint">Normalerweise ist das heutige Datum eingetragen. Du kannst es ändern.</p>
+
+      <p class="msg" id="msg"></p>
+
+      <section class="result" id="result" hidden aria-live="polite">
+        <div class="big" id="days"></div>
+        <div class="unit" id="unit"></div>
+        <div class="detail" id="detail"></div>
+        <div class="range" id="range"></div>
+      </section>
+
+      <p class="note">Der Starttag wird nicht mitgezählt. Schaltjahre sind berücksichtigt. Alles wird nur auf diesem Gerät gerechnet und gespeichert, es werden keine Daten gesendet. Version 2</p>
+    </section>
   </main>
 
   <script src="app.js"></script>
   <script>
     (function () {
       var L = window.TageLogik;
-      var startEl = document.getElementById('start');
+      var KEY = 'tage-rechner-personen';
+
+      var rowsEl = document.getElementById('rows');
+      var scrollEl = document.getElementById('scroll');
+      var countEl = document.getElementById('count');
+      var limitEl = document.getElementById('limit');
+      var addBtn = document.getElementById('addBtn');
+      var warnEl = document.getElementById('warn');
+      var whoEl = document.getElementById('who');
       var endEl = document.getElementById('end');
-      var startErr = document.getElementById('startError');
       var endErr = document.getElementById('endError');
+      var msgEl = document.getElementById('msg');
       var resultEl = document.getElementById('result');
       var daysEl = document.getElementById('days');
       var unitEl = document.getElementById('unit');
       var detailEl = document.getElementById('detail');
       var rangeEl = document.getElementById('range');
 
+      // ---------- Speichern und Laden (nur lokal auf dem Gerät) ----------
+      var state = load();
+
+      function load() {
+        try {
+          var text = window.localStorage.getItem(KEY);
+          if (text) return L.sanitizeState(JSON.parse(text));
+        } catch (e) { /* defekt oder nicht erlaubt: leer starten */ }
+        return { people: [], selectedId: null };
+      }
+
+      function save() {
+        try {
+          window.localStorage.setItem(KEY, JSON.stringify({
+            v: 1, people: state.people, selectedId: state.selectedId
+          }));
+          warnEl.hidden = true;
+        } catch (e) {
+          warnEl.hidden = false;
+        }
+      }
+
+      // ---------- Hilfsfunktionen ----------
       function todayParts() {
         var n = new Date();
         return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
       }
-
-      function plural(n, one, many) {
-        return n + ' ' + (n === 1 ? one : many);
-      }
-
-      function german(n) {
-        return n.toLocaleString('de-DE');
-      }
-
+      function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+      function german(n) { return n.toLocaleString('de-DE'); }
       function joinParts(parts) {
         if (parts.length === 1) return parts[0];
         if (parts.length === 2) return parts[0] + ' und ' + parts[1];
         return parts[0] + ', ' + parts[1] + ' und ' + parts[2];
       }
-
       function ymdText(ymd) {
         var parts = [];
         if (ymd.years > 0) parts.push(plural(ymd.years, 'Jahr', 'Jahre'));
@@ -178,76 +341,237 @@
         if (ymd.days > 0) parts.push(plural(ymd.days, 'Tag', 'Tage'));
         return parts.length ? joinParts(parts) : '';
       }
+      function findPerson(id) {
+        for (var i = 0; i < state.people.length; i++) {
+          if (state.people[i].id === id) return state.people[i];
+        }
+        return null;
+      }
+      var COMPLETE = /^\d{1,2}\.\d{1,2}\.\d{4}$/;
 
-      function setInvalid(el, errEl, message) {
-        el.setAttribute('aria-invalid', message ? 'true' : 'false');
-        errEl.textContent = message || '';
+      // ---------- Liste ----------
+      function createRow(p) {
+        var tr = document.createElement('tr');
+        tr.dataset.id = p.id;
+
+        var tdName = document.createElement('td');
+        tdName.className = 'c-name';
+        var nameIn = document.createElement('input');
+        nameIn.type = 'text';
+        nameIn.className = 'name';
+        nameIn.placeholder = 'Name';
+        nameIn.maxLength = L.MAX_NAME;
+        nameIn.value = p.name;
+        nameIn.autocomplete = 'off';
+        nameIn.setAttribute('autocapitalize', 'words');
+        nameIn.setAttribute('spellcheck', 'false');
+        nameIn.setAttribute('aria-label', 'Name');
+        tdName.appendChild(nameIn);
+
+        var tdBirth = document.createElement('td');
+        tdBirth.className = 'c-birth';
+        var birthIn = document.createElement('input');
+        birthIn.type = 'text';
+        birthIn.className = 'birth';
+        birthIn.placeholder = 'TT.MM.JJJJ';
+        birthIn.maxLength = 10;
+        birthIn.value = p.birth;
+        birthIn.autocomplete = 'off';
+        birthIn.setAttribute('inputmode', 'numeric');
+        birthIn.setAttribute('aria-label', 'Geburtsdatum');
+        tdBirth.appendChild(birthIn);
+
+        var tdSel = document.createElement('td');
+        tdSel.className = 'c-sel';
+        var pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'pick';
+        tdSel.appendChild(pick);
+
+        var tdDel = document.createElement('td');
+        tdDel.className = 'c-del';
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'del';
+        del.textContent = '\u2715';
+        del.setAttribute('aria-label', 'Person löschen');
+        tdDel.appendChild(del);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdBirth);
+        tr.appendChild(tdSel);
+        tr.appendChild(tdDel);
+
+        function markBirth(final) {
+          var v = birthIn.value.trim();
+          var bad = false;
+          if (COMPLETE.test(v)) bad = !L.parseDate(v).ok;
+          else if (final && v !== '') bad = true;
+          birthIn.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        }
+        markBirth(false);
+
+        nameIn.addEventListener('input', function () {
+          p.name = nameIn.value;
+          save();
+          if (state.selectedId === p.id) update();
+        });
+        birthIn.addEventListener('input', function () {
+          var f = L.formatTyping(birthIn.value);
+          if (f !== birthIn.value) birthIn.value = f;
+          p.birth = birthIn.value;
+          markBirth(false);
+          save();
+          if (state.selectedId === p.id) update();
+        });
+        birthIn.addEventListener('blur', function () { markBirth(true); });
+
+        pick.addEventListener('click', function () {
+          state.selectedId = (state.selectedId === p.id) ? null : p.id;
+          save();
+          refreshSelection();
+          update();
+        });
+
+        del.addEventListener('click', function () {
+          var label = p.name.trim() ? '\u201E' + p.name.trim() + '\u201C' : 'diese Zeile';
+          if (!window.confirm(label + ' wirklich löschen?')) return;
+          state.people = state.people.filter(function (x) { return x.id !== p.id; });
+          if (state.selectedId === p.id) state.selectedId = null;
+          save();
+          tr.remove();
+          refreshCount();
+          refreshSelection();
+          update();
+        });
+
+        return tr;
+      }
+
+      function refreshSelection() {
+        var trs = rowsEl.children;
+        for (var i = 0; i < trs.length; i++) {
+          var on = trs[i].dataset.id === state.selectedId;
+          trs[i].classList.toggle('selected', on);
+          var b = trs[i].querySelector('button.pick');
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          b.textContent = on ? 'Gewählt \u2713' : 'Wählen';
+        }
+      }
+
+      function refreshCount() {
+        var n = state.people.length;
+        countEl.textContent = n + ' von ' + L.MAX_PEOPLE;
+        var full = n >= L.MAX_PEOPLE;
+        addBtn.disabled = full;
+        limitEl.textContent = full ? 'Mehr als ' + L.MAX_PEOPLE + ' Personen sind nicht möglich.' : '';
+      }
+
+      function addPerson() {
+        if (state.people.length >= L.MAX_PEOPLE) return;
+        var p = { id: L.newId(), name: '', birth: '' };
+        state.people.push(p);
+        var tr = createRow(p);
+        rowsEl.appendChild(tr);
+        save();
+        refreshCount();
+        refreshSelection();
+        scrollEl.scrollTop = scrollEl.scrollHeight;
+        var first = tr.querySelector('input.name');
+        if (first) first.focus();
+      }
+
+      // ---------- Berechnung ----------
+      function setEndInvalid(message) {
+        endEl.setAttribute('aria-invalid', message ? 'true' : 'false');
+        endErr.textContent = message || '';
       }
 
       function update() {
-        var startText = startEl.value.trim();
         var endText = endEl.value.trim();
-        var start = null;
         var end = null;
-
-        // Fehler erst zeigen, wenn das Feld komplett ausgefüllt wirkt
-        var startComplete = /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(startText);
-        var endComplete = /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(endText);
-
-        if (startComplete) {
-          start = L.parseDate(startText);
-          setInvalid(startEl, startErr, start.ok ? '' : start.error);
-        } else {
-          setInvalid(startEl, startErr, '');
-        }
-        if (endComplete) {
+        if (COMPLETE.test(endText)) {
           end = L.parseDate(endText);
-          setInvalid(endEl, endErr, end.ok ? '' : end.error);
+          setEndInvalid(end.ok ? '' : end.error);
         } else {
-          setInvalid(endEl, endErr, '');
+          setEndInvalid('');
         }
 
-        if (!(start && start.ok && end && end.ok)) {
-          resultEl.hidden = true;
+        var person = state.selectedId ? findPerson(state.selectedId) : null;
+        resultEl.hidden = true;
+        msgEl.textContent = '';
+        msgEl.className = 'msg';
+
+        if (!person) {
+          whoEl.textContent = 'Wähle in der Liste eine Person aus.';
+          whoEl.className = 'who empty';
           return;
         }
 
-        var r = L.compute(start, end);
+        var shownName = person.name.trim() || '(ohne Namen)';
+        whoEl.textContent = shownName + (person.birth ? ', geboren ' + person.birth : '');
+        whoEl.className = 'who';
+
+        var bt = person.birth.trim();
+        if (!COMPLETE.test(bt)) {
+          msgEl.textContent = 'Bitte in der Liste ein vollständiges Geburtsdatum eintragen (TT.MM.JJJJ).';
+          msgEl.className = 'msg bad';
+          return;
+        }
+        var birth = L.parseDate(bt);
+        if (!birth.ok) {
+          msgEl.textContent = 'Das Geburtsdatum in der Liste gibt es nicht.';
+          msgEl.className = 'msg bad';
+          return;
+        }
+        if (!(end && end.ok)) {
+          msgEl.textContent = 'Bitte ein gültiges Zieldatum eintragen (TT.MM.JJJJ).';
+          return;
+        }
+
+        var r = L.compute(birth, end);
         resultEl.hidden = false;
         daysEl.textContent = german(r.days);
         unitEl.textContent = r.days === 1 ? 'Tag' : 'Tage';
-
-        var ymd = ymdText(r.ymd);
         if (r.future) {
-          detailEl.textContent = 'Das Startdatum liegt nach dem Enddatum: Es sind noch ' +
-            german(r.days) + (r.days === 1 ? ' Tag' : ' Tage') + ' bis dahin.';
+          detailEl.textContent = 'Das Geburtsdatum liegt nach dem Zieldatum. Der Abstand beträgt ' +
+            german(r.days) + (r.days === 1 ? ' Tag.' : ' Tage.');
         } else if (r.days === 0) {
           detailEl.textContent = 'Beide Daten sind gleich.';
         } else if (r.ymd.years === 0 && r.ymd.months === 0) {
           detailEl.textContent = '';
         } else {
-          detailEl.textContent = 'Das sind ' + ymd + '.';
+          detailEl.textContent = 'Das sind ' + ymdText(r.ymd) + '.';
         }
-        rangeEl.textContent = 'von ' + L.formatDate(start) + ' bis ' + L.formatDate(end);
+        rangeEl.textContent = 'von ' + L.formatDate(birth) + ' bis ' + L.formatDate(end);
       }
 
-      function onTyping(ev) {
-        var el = ev.target;
-        var formatted = L.formatTyping(el.value);
-        if (formatted !== el.value) el.value = formatted;
+      // ---------- Start ----------
+      for (var i = 0; i < state.people.length; i++) {
+        rowsEl.appendChild(createRow(state.people[i]));
+      }
+      if (state.people.length === 0) {
+        var first = { id: L.newId(), name: '', birth: '' };
+        state.people.push(first);
+        rowsEl.appendChild(createRow(first));
+      }
+      refreshCount();
+      refreshSelection();
+
+      addBtn.addEventListener('click', addPerson);
+
+      endEl.addEventListener('input', function () {
+        var f = L.formatTyping(endEl.value);
+        if (f !== endEl.value) endEl.value = f;
         update();
-      }
-
-      function setToday() {
+      });
+      document.getElementById('todayBtn').addEventListener('click', function () {
         endEl.value = L.formatDate(todayParts());
         update();
-      }
+      });
 
-      startEl.addEventListener('input', onTyping);
-      endEl.addEventListener('input', onTyping);
-      document.getElementById('todayBtn').addEventListener('click', setToday);
-
-      setToday();
+      endEl.value = L.formatDate(todayParts());
+      update();
 
       // Heute-Datum aktuell halten, wenn die App nach Mitternacht wieder geöffnet wird
       var lastToday = L.formatDate(todayParts());
@@ -260,6 +584,13 @@
           update();
         }
       });
+
+      // Browser bitten, die Daten dieser App nicht von selbst zu löschen
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(function () {});
+        }
+      } catch (e) { /* nicht schlimm */ }
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {

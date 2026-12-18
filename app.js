@@ -2,6 +2,8 @@
   'use strict';
 
   var MS_PER_DAY = 86400000;
+  var MAX_PEOPLE = 50;
+  var MAX_NAME = 40;
 
   function isLeap(y) {
     return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
@@ -96,7 +98,38 @@
     };
   }
 
+  // ---- Personenliste ----
+
+  function newId() {
+    return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  // Macht aus beliebigen gespeicherten Daten einen sauberen Zustand (höchstens 50 Personen)
+  function sanitizeState(raw) {
+    var out = { people: [], selectedId: null };
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.people)) return out;
+    var seen = {};
+    for (var i = 0; i < raw.people.length && out.people.length < MAX_PEOPLE; i++) {
+      var p = raw.people[i];
+      if (!p || typeof p !== 'object') continue;
+      var id = (typeof p.id === 'string' && p.id && !seen[p.id]) ? p.id : newId();
+      while (seen[id]) id = newId();
+      seen[id] = true;
+      out.people.push({
+        id: id,
+        name: (typeof p.name === 'string' ? p.name : '').slice(0, MAX_NAME),
+        birth: (typeof p.birth === 'string' ? p.birth : '').slice(0, 10)
+      });
+    }
+    if (typeof raw.selectedId === 'string' && seen[raw.selectedId]) {
+      out.selectedId = raw.selectedId;
+    }
+    return out;
+  }
+
   var api = {
+    MAX_PEOPLE: MAX_PEOPLE,
+    MAX_NAME: MAX_NAME,
     isLeap: isLeap,
     daysInMonth: daysInMonth,
     isValid: isValid,
@@ -105,7 +138,9 @@
     formatTyping: formatTyping,
     formatDate: formatDate,
     breakdown: breakdown,
-    compute: compute
+    compute: compute,
+    newId: newId,
+    sanitizeState: sanitizeState
   };
 
   if (typeof module !== 'undefined' && module.exports) {
