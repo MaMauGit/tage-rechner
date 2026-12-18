@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tage-Rechner</title>
+  <meta name="description" content="Wie viele Tage sind seit einem Datum vergangen?">
+  <meta name="theme-color" content="#2f6fed">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tage-Rechner">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+  <style>
+    :root {
+      --bg: #f3f5fa;
+      --card: #ffffff;
+      --text: #1b2230;
+      --muted: #5d6779;
+      --accent: #2f6fed;
+      --accent-text: #ffffff;
+      --border: #cfd6e4;
+      --error: #c0262d;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #11151d;
+        --card: #1b2230;
+        --text: #eef1f7;
+        --muted: #9aa5b8;
+        --accent: #6f9bff;
+        --accent-text: #0d1220;
+        --border: #36405a;
+        --error: #ff8a8f;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+    }
+    main { width: 100%; max-width: 560px; }
+    h1 { font-size: 1.9rem; margin: 8px 0 4px; }
+    .lead { color: var(--muted); margin: 0 0 22px; font-size: 1.05rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 1.05rem; }
+    .field + .field { margin-top: 20px; }
+    .row { display: flex; gap: 10px; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      font-size: 1.6rem;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--text);
+      letter-spacing: 0.04em;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    input[aria-invalid="true"] { border-color: var(--error); }
+    button {
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 0 18px;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      min-height: 52px;
+    }
+    .hint { color: var(--muted); font-size: 0.95rem; margin: 6px 0 0; }
+    .error { color: var(--error); font-size: 1rem; margin: 6px 0 0; min-height: 1.3em; }
+    .result {
+      margin-top: 22px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-radius: 18px;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    .result[hidden] { display: none; }
+    .big { font-size: 3.4rem; font-weight: 800; line-height: 1.05; word-break: break-word; }
+    .unit { font-size: 1.4rem; font-weight: 600; margin-top: 4px; }
+    .detail { margin-top: 14px; font-size: 1.1rem; }
+    .range { margin-top: 6px; font-size: 0.95rem; opacity: 0.9; }
+    .note { color: var(--muted); font-size: 0.9rem; text-align: center; margin: 18px 6px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tage-Rechner</h1>
+    <p class="lead">Wie viele Tage sind seit einem Datum vergangen?</p>
+
+    <section class="card">
+      <div class="field">
+        <label for="start">Startdatum</label>
+        <div class="row">
+          <input id="start" type="text" inputmode="numeric" autocomplete="off"
+                 placeholder="TT.MM.JJJJ" maxlength="10" aria-describedby="startError">
+        </div>
+        <p class="error" id="startError" role="alert"></p>
+      </div>
+
+      <div class="field">
+        <label for="end">Bis zum Datum</label>
+        <div class="row">
+          <input id="end" type="text" inputmode="numeric" autocomplete="off"
+                 placeholder="TT.MM.JJJJ" maxlength="10" aria-describedby="endError">
+          <button type="button" id="todayBtn">Heute</button>
+        </div>
+        <p class="error" id="endError" role="alert"></p>
+        <p class="hint">Normalerweise ist das heutige Datum eingetragen.</p>
+      </div>
+    </section>
+
+    <section class="result" id="result" hidden aria-live="polite">
+      <div class="big" id="days"></div>
+      <div class="unit" id="unit"></div>
+      <div class="detail" id="detail"></div>
+      <div class="range" id="range"></div>
+    </section>
+
+    <p class="note">Der Starttag wird nicht mitgezählt. Schaltjahre sind berücksichtigt. Alles wird auf diesem Gerät gerechnet, es werden keine Daten gesendet.</p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      var L = window.TageLogik;
+      var startEl = document.getElementById('start');
+      var endEl = document.getElementById('end');
+      var startErr = document.getElementById('startError');
+      var endErr = document.getElementById('endError');
+      var resultEl = document.getElementById('result');
+      var daysEl = document.getElementById('days');
+      var unitEl = document.getElementById('unit');
+      var detailEl = document.getElementById('detail');
+      var rangeEl = document.getElementById('range');
+
+      function todayParts() {
+        var n = new Date();
+        return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
+      }
+
+      function plural(n, one, many) {
+        return n + ' ' + (n === 1 ? one : many);
+      }
+
+      function german(n) {
+        return n.toLocaleString('de-DE');
+      }
+
+      function joinParts(parts) {
+        if (parts.length === 1) return parts[0];
+        if (parts.length === 2) return parts[0] + ' und ' + parts[1];
+        return parts[0] + ', ' + parts[1] + ' und ' + parts[2];
+      }
+
+      function ymdText(ymd) {
+        var parts = [];
+        if (ymd.years > 0) parts.push(plural(ymd.years, 'Jahr', 'Jahre'));
+        if (ymd.months > 0) parts.push(plural(ymd.months, 'Monat', 'Monate'));
+        if (ymd.days > 0) parts.push(plural(ymd.days, 'Tag', 'Tage'));
+        return parts.length ? joinParts(parts) : '';
+      }
+
+      function setInvalid(el, errEl, message) {
+        el.setAttribute('aria-invalid', message ? 'true' : 'false');
+        errEl.textContent = message || '';
+      }
+
+      function update() {
+        var startText = startEl.value.trim();
+        var endText = endEl.value.trim();
+        var start = null;
+        var end = null;
+
+        // Fehler erst zeigen, wenn das Feld komplett ausgefüllt wirkt
+        var startComplete = /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(startText);
+        var endComplete = /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(endText);
+
+        if (startComplete) {
+          start = L.parseDate(startText);
+          setInvalid(startEl, startErr, start.ok ? '' : start.error);
+        } else {
+          setInvalid(startEl, startErr, '');
+        }
+        if (endComplete) {
+          end = L.parseDate(endText);
+          setInvalid(endEl, endErr, end.ok ? '' : end.error);
+        } else {
+          setInvalid(endEl, endErr, '');
+        }
+
+        if (!(start && start.ok && end && end.ok)) {
+          resultEl.hidden = true;
+          return;
+        }
+
+        var r = L.compute(start, end);
+        resultEl.hidden = false;
+        daysEl.textContent = german(r.days);
+        unitEl.textContent = r.days === 1 ? 'Tag' : 'Tage';
+
+        var ymd = ymdText(r.ymd);
+        if (r.future) {
+          detailEl.textContent = 'Das Startdatum liegt nach dem Enddatum: Es sind noch ' +
+            german(r.days) + (r.days === 1 ? ' Tag' : ' Tage') + ' bis dahin.';
+        } else if (r.days === 0) {
+          detailEl.textContent = 'Beide Daten sind gleich.';
+        } else if (r.ymd.years === 0 && r.ymd.months === 0) {
+          detailEl.textContent = '';
+        } else {
+          detailEl.textContent = 'Das sind ' + ymd + '.';
+        }
+        rangeEl.textContent = 'von ' + L.formatDate(start) + ' bis ' + L.formatDate(end);
+      }
+
+      function onTyping(ev) {
+        var el = ev.target;
+        var formatted = L.formatTyping(el.value);
+        if (formatted !== el.value) el.value = formatted;
+        update();
+      }
+
+      function setToday() {
+        endEl.value = L.formatDate(todayParts());
+        update();
+      }
+
+      startEl.addEventListener('input', onTyping);
+      endEl.addEventListener('input', onTyping);
+      document.getElementById('todayBtn').addEventListener('click', setToday);
+
+      setToday();
+
+      // Heute-Datum aktuell halten, wenn die App nach Mitternacht wieder geöffnet wird
+      var lastToday = L.formatDate(todayParts());
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible') return;
+        var nowText = L.formatDate(todayParts());
+        if (nowText !== lastToday) {
+          if (endEl.value === lastToday) endEl.value = nowText;
+          lastToday = nowText;
+          update();
+        }
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js').catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
